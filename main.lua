@@ -316,13 +316,16 @@ function tick()
 		--DebugWatch("random_photon_type", random_photon_type)
 		DebugWatch("timeScale", timeScale)
 		DebugWatch("Max_FPS", Max_FPS)
-		DebugWatch("hitentity",hitentity)
 	else
 	-- Disabling default aimdot if debug is not toggled
 		if GetString("game.player.tool") == "ORIS_Railgun_MD_Reskin" then
 			SetBool("hud.aimdot", false)
 		else
 			SetBool("hud.aimdot", true)
+		end
+	-- Clear keyboard inputs
+		for i = 0, 20 do
+			DebugPrint("")
 		end
 	end
 	-- Debug Indicator
@@ -388,6 +391,12 @@ function tick()
 		end
 	else
 		other_tool = true
+		-- Clear key inputs
+		if Debug then
+			for i = 0, 20 do
+				DebugPrint("")
+			end
+		end
 	end
 	-- Check for player camera change
 	--if TP_Pov and InputPressed("game.input.camera_view") and old_pov_is_fp = true then
@@ -595,11 +604,6 @@ function tick()
 		-- Debug Toggle
 		if InputPressed(keybind_debug) and (multiplayer == 0) then
 			Debug = not Debug
-			--if not debug then
-			--	for i = 0, 20 do
-			--		DebugPrint("")
-			--	end
-			--end
 		end
 		-- FPS Mode Toggle
 		if InputPressed(keybind_fpsmode) or (InputPressed("extra2") and ToggleMenu and (not InputDown("grab"))) then
