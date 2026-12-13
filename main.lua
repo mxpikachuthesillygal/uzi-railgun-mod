@@ -2412,7 +2412,7 @@ if GetString("game.player.tool") == "ORIS_Railgun_MD_Reskin" and GetPlayerVehicl
 			else
 				UiColor(.75, .75, .75)
 			end
-			UiText("Incendiary")
+			UiText("Incendiary (Laggy!)")
 			UiTranslate(0,15)
 			if AmmoType == 3 then
 				UiColor(0.75, .25, .25)

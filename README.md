@@ -25,6 +25,8 @@ This Magnetically Amplified Photon Converger will vaporize any target in its pat
 - **Lag when firing at certain objects/structures**
   - Not 100% certain on the cause, but I think it has to do with indestructible entities.
   - Best example is the Dam on the Lee Chemicals map.
+  - If this is persistently annoying you, enable the FPSmode toggle (F6).
+  - It will agressively cull rays when FPS drops below 32.
 - **Clicking down on the right thumbstick does not enable d-pad inputs on controller**
   - Appears to be caused by something on Tuxedo Labs' end with their default Steam Input layout.
 - **Status Indicator briefly disappears**
