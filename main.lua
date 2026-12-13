@@ -15,13 +15,14 @@
 -- Glitch Productions and Liam Vicker's "Murder Drones" for years of entertainment
 -- https://www.glitchprod.com/murder-drones
 
--- Reskin and (eventual) Overhaul by Mx. Pikachu The Silly Gal
+-- Bug fixing assistance from Claude Sonnet 5.5
+
+-- Reskin and Overhaul by Mx. Pikachu The Silly Gal
 -- https://steamcommunity.com/sharedfiles/filedetails/?id=3485586841
--- Patch version v0.5.0
+-- Patch version v0.5.0.4
 
 -- Development Hardware/Software Context
--- Edited using Geany on Ubuntu 24.04.4 LTS (Prev. Notepad++ on Win. 11)
--- UPDATE: Now edited using Kate on Bazzite
+-- Edited edited using Kate on Bazzite
 -- Teardown ran using Valve's Proton compatability layer
 -- Display: 1920x1080 @ 144hz HDR
 -- Motherboard: GIGA-BYTE B650 GAMING X AX V2
@@ -165,7 +166,14 @@ end
 
 local scrollPos = 1.5
 
-function tick()
+function tick(dt)
+	local mostlyBlocked = (blockedThisFrame or 0) > (raysThisFrame or 0) * 0.5
+	if FPSmode and firebeam > 0 and mostlyBlocked and dt > 1/32 then
+		lagUntil = GetTime() + 0.5
+	end
+	-- Addressing FPS Issue
+	-- 1.0 at 144 FPS, 2.4 at 60 FPS
+	timeScale = math.min(dt, 1/30) * 144
 	if firebeam > 0 then
 		beam()
 	end
@@ -296,7 +304,7 @@ function tick()
 		--DebugWatch("muzzle_tool_transform", muzzle_tool_transform)
 		--DebugWatch("kb_increase", kb_increase)
 		--DebugWatch("kb_reduce", kb_reduce)
-		--DebugWatch("spread", spread)
+		DebugWatch("spread", spread)
 		--DebugWatch("spread_dist", spread_dist)
 		--DebugWatch("working_rot", working_rot)
 		--DebugWatch("hitpoint", hitpoint)
@@ -316,6 +324,14 @@ function tick()
 		--DebugWatch("random_photon_type", random_photon_type)
 		DebugWatch("timeScale", timeScale)
 		DebugWatch("Max_FPS", Max_FPS)
+		--DebugWatch("rays per shot", rayCount)
+		local hit, dist, _, shape = QueryRaycast(GetCameraTransform().pos, TransformToParentVec(GetCameraTransform(), Vec(0, 0, -1)), 500)
+		if hit then
+			local pos = VecAdd(GetCameraTransform().pos, TransformToParentVec(GetCameraTransform(), Vec(0, 0, -(dist + 0.05))))
+			DebugWatch("unbreakable", IsUnbreakable(shape, pos))
+			DebugWatch("material", GetShapeMaterialAtPosition(shape, pos))
+		end
+		DebugWatch("blocked rays", blockedCounter)
 	else
 	-- Disabling default aimdot if debug is not toggled
 		if GetString("game.player.tool") == "ORIS_Railgun_MD_Reskin" then
@@ -642,6 +658,7 @@ function tick()
 		if Delay >= 0 and Ammo == 0 and Charge == 0 and not StopHole then
 			railgun_fail_check = false
 			firebeam = 1
+			--rayCount = 0
 			kickback_falloff = kb_adj
 			inital_kickback = false
 			SetValue("kickback_falloff", 0, "linear", 0.5)
@@ -1320,14 +1337,14 @@ function update(dt)
 	if AmmoType == 3 then
 		PaintSize = 2.5
 	end
-	if quickfire then
-		if multiplayer == 0 then
-			if (RDelay > 2.5) then
-				countdown_RDelay_end = GetTime() + 2.5
-				RDelay = 2.5
-				ProgBarDelay = 2.5
-			end
-		end
+	if quickfire and multiplayer == 0 and RDelay > 2.5 then
+		-- Restart the countdown as a fresh 2.5 second one
+		countdown_RDelay_start = GetTime()
+		countdown_RDelay_end = GetTime() + 2.5
+		Original_RDelay = 2.5
+		RDelay = 2.5
+		ProgBarDelay = 2.5
+		RDelayRef = 0.5
 	end
 	if (Charge == 0) then
 		--smokeytime = true
@@ -1960,9 +1977,9 @@ if GetString("game.player.tool") == "ORIS_Railgun_MD_Reskin" and GetPlayerVehicl
 				crosshair_count = 1
 			end
 		-- Check distance to aimpoint before setting Ui translation
-			if dist > 0 then
-				UiTranslate(crosshair_x, crosshair_y)
-			end
+			--if dist > 0 then
+			--	UiTranslate(crosshair_x, crosshair_y)
+			--end
 		-- Save XY values for next update
 			old_crosshair_x = crosshair_x
 			old_crosshair_y = crosshair_y
@@ -1980,34 +1997,39 @@ if GetString("game.player.tool") == "ORIS_Railgun_MD_Reskin" and GetPlayerVehicl
 				if ui_scale < 0.5 then
 					ui_scale = 0.5
 				end
-				UiScale(ui_scale*ui_fov_modifier)
-				if not ghost_crosshair then
-					UiImage("MOD/Assets/VFX/Crosshair.png")
-				else
+			-- Warning marker at the aim point. Push/Pop keeps its movement to itself.
+				if ghost_crosshair and dist > 0 then
+				UiPush()
+					UiTranslate(crosshair_x, crosshair_y)
+					UiScale(ui_scale*ui_fov_modifier)
 					if AmmoType == 3 then
 						UiColor(1, 0, 0, 0.95)
 					else
 						UiColor(1, 0.5, 0, 0.95)
 					end
 					UiImage("MOD/Assets/VFX/Crosshair_warning.png")
+				UiPop()
 				end
-				if ghost_crosshair then
-					UiTranslate(-crshr_midscrn_xdiff*2, -crshr_midscrn_ydiff*2)
+			-- Everything below stays dead center
+				UiScale(ui_scale*ui_fov_modifier)
+				if not ghost_crosshair then
+					UiImage("MOD/Assets/VFX/Crosshair.png")
+				elseif AmmoType == 3 then
+					UiColor(1, 0, 0, 1)
+					UiImage("MOD/Assets/VFX/Crosshair_blocked.png")
+				else
+					UiColor(0.75, 0.5, 0, 1)
+					UiImage("MOD/Assets/VFX/Crosshair.png")
 				end
 				if AmmoType == 1 then
 					UiColor(0, 1, 1, ammo_select_fade)
 					UiImage("MOD/Assets/VFX/Crosshair_kinetic_narrow.png")
-				end
-				if AmmoType == 2 then
-					UiColor(1, .5, 0, ammo_select_fade)
+				elseif AmmoType == 2 then
+					UiColor(1, 0.5, 0, ammo_select_fade)
 					UiImage("MOD/Assets/VFX/Crosshair_incendiary.png")
-				end
-				if AmmoType == 3 then
+				elseif AmmoType == 3 then
 					UiColor(1, 0.25, 0.25, ammo_select_fade)
 					UiImage("MOD/Assets/VFX/Crosshair_explosive.png")
-				end
-				if ghost_crosshair then
-					UiTranslate(crshr_midscrn_xdiff*2, crshr_midscrn_ydiff*2)
 				end
 			else
 				scoped_zoom = true
@@ -2023,17 +2045,6 @@ if GetString("game.player.tool") == "ORIS_Railgun_MD_Reskin" and GetPlayerVehicl
 				else
 					UiImage("MOD/Assets/VFX/Crosshair.png")
 				end
-			end
-			if ghost_crosshair and not scoped_zoom then
-				UiTranslate(-crshr_midscrn_xdiff*2, -crshr_midscrn_ydiff*2)
-				if AmmoType == 3 then
-					UiColor(1,0,0,1)
-					UiImage("MOD/Assets/VFX/Crosshair_blocked.png")
-				else
-					UiColor(0.75,0.5,0,1)
-					UiImage("MOD/Assets/VFX/Crosshair.png")
-				end
-				UiTranslate(crshr_midscrn_xdiff*2, crshr_midscrn_ydiff*2)
 			end
 			--if not scoped_zoom then
 			--	UiColor(red,green,blue,0.25)
@@ -2769,7 +2780,7 @@ function beam()
 		SetPlayerVelocity(VecAdd(GetPlayerVelocity(), YYYrecoildir))
 		inital_kickback = true
 	else
-		YYYrecoildir = TransformToParentVec(transform, Vec(0, 0, (kickbackpower*kickback_falloff)/120))
+		YYYrecoildir = TransformToParentVec(transform, Vec(0, 0, (kickbackpower*kickback_falloff*timeScale)/120))
 	end
 	local YYYvel = GetPlayerVelocity()
 	local YYYoldvel = VecCopy(YYYvel)
@@ -2789,16 +2800,45 @@ function beam()
 			end
 		-- Fire a photon X amount of times for this frame
 		if not (GetPlayerHealth() == 0) then
-			for lhc = 0, math.floor(holecount_adj * firebeam * Power_lvl * timeScale) do
+			local newRays = holecount_adj * firebeam * Power_lvl * timeScale
+			if GetTime() < (lagUntil or 0) then
+				newRays = newRays * 0.05  -- cull 95%
+				end
+			rayBudget = (rayBudget or 0) + newRays
+			local rays = math.floor(rayBudget)
+			rayBudget = rayBudget - rays
+			raysThisFrame = rays
+			blockedThisFrame = 0
+			for lhc = 1, rays do
+				--rayCount = rayCount + 1
 			-- Convert Player chosen spread from Degrees to Radians
 				local deci_spread = ((spread*math.pi)/180)*firebeam
 			-- Calculate random deviation in the direction
 				working_rot, spread_deviation = randomDeviatedVector(beam_direction, deci_spread)
 			-- Fire off raycast in new direction
-				spread_hit, spread_dist = QueryRaycast(beam_startpos, working_rot, 1000)
+				spread_hit, spread_dist, spread_normal, spread_shape = QueryRaycast(beam_startpos, working_rot, 1000)
 			-- Find hitpoint by scaling vector
 				hitpoint = (VecAdd(beam_startpos, VecScale(working_rot, spread_dist)))
-				--spread_deviation = math.sqrt((hitpoint[1]+pointpos[1])^2+(hitpoint[2]+pointpos[2])^2+(hitpoint[3]+pointpos[3])^2)
+				if FPSmode and spread_hit then
+					local inward = VecScale(spread_normal, -1)
+					local blocked = HasUnbreakableAt(spread_shape, hitpoint, inward)
+					-- in case the rock is a separate shape
+					if not blocked then
+						QueryRejectShape(spread_shape)
+						local backHit, backDist, _, backShape = QueryRaycast(hitpoint, inward, 1)
+						if backHit then
+							local backPoint = VecAdd(hitpoint, VecScale(inward, backDist))
+							blocked = HasUnbreakableAt(backShape, backPoint, inward)
+						end
+					end
+					if blocked then
+						blockedCounter = (blockedCounter or 0) + 1
+						if blockedCounter % 10 ~= 0 then
+							spread_hit = false
+						end
+						blockedThisFrame = blockedThisFrame + 1
+					end
+				end
 			-- Making "Long Hole" (REPLACE THIS TERM!!!!)
 				for i = 0, math.floor(5*Power_lvl) do
 					falloff_mltply = (5-i)/5
@@ -2807,43 +2847,47 @@ function beam()
 					if beam_distance > max_dist then
 						long_power = long_power*(max_dist/beam_distance)
 					end
-					if hit then
+					if spread_hit then
 						if AmmoType == 1 then
 							MakeHole(VecAdd(hitpoint, VecScale(working_rot, i)), long_power, long_power, long_power)
 						end
 						if AmmoType == 2 then
-							local ignite_origin = VecAdd(hitpoint, VecScale(working_rot, i))
-							local list = QueryAabbShapes(ignite_origin,ignite_origin)
-							AddHeat(list[1],ignite_origin, firebeam*falloff_mltply)
+							AddHeat(spread_shape, hitpoint, firebeam*falloff_mltply)
 						end
 						Paint(VecAdd(hitpoint, VecScale(working_rot, i)), long_power*2, "explosion")
 					end
-					DrawLine(Bpos, hitpoint, red_beam, green_beam, blue_beam, 1)
+					--DrawLine(Bpos, hitpoint, red_beam, green_beam, blue_beam, 1)
 				end
-				if AmmoType == 3 then
-					Explosion(hitpoint, long_power)
+				if AmmoType == 3 and spread_hit then
+					blastCounter = (blastCounter or 0) + 1
+					if blastCounter >= 20 then
+						local blastSize = math.max(0.5, math.min(4, Power_lvl * 0.5))
+						Explosion(hitpoint, blastSize)
+						blastCounter = 0
+					end
 					--PlaySound(ExplodeSND, hitpoint, 0.5)
 					--MakeHole(VecAdd(hitpoint, VecScale(working_rot, i)), long_power, long_power, long_power)
 				end
 			end
+			DrawBeamCone()
 		end
-			for i = 0, 40 do
-				if falloff then
-					falloff_mltply40 = (41-i)/40
-				else
-					falloff_mltply40 = 1
-				end
-				if not HideImpact and not FPSmode then
-					--Paint(VecAdd(hitpoint1, VecScale(dir, i)), Power_lvl*PaintSize*falloff_mltply40, "explosion")
-				end
-				if not HideImpact and not FPSmode and AmmoType == 3 then
+			--for i = 0, 40 do
+			--	if falloff then
+			--		falloff_mltply40 = (41-i)/40
+			--	else
+			--		falloff_mltply40 = 1
+			--	end
+			--	if not HideImpact and not FPSmode then
+			--		--Paint(VecAdd(hitpoint1, VecScale(dir, i)), Power_lvl*PaintSize*falloff_mltply40, "explosion")
+			--	end
+			--	if not HideImpact and not FPSmode and AmmoType == 3 then
 					--impactEffect(VecAdd(hitpoint1, VecScale(dir, i)))
-				end
+			--	end
 				-- AmmoType == 3 then
 				--	Explosion(VecAdd(hitpoint1, VecScale(dir2, i)), Power_lvl*falloff_mltply40*firebeam)
 				--	PlaySound(ExplodeSND, VecAdd(hitpoint1, VecScale(dir2, i)), 0.5)
 				--end
-			end
+			--end
 			--for i = 0, 120 do
 			--	if not HideImpact or AmmoType == 3 then
 			--		if not falloff then
@@ -3137,10 +3181,6 @@ function render(dt)
 		muzzleEffect()
 	end
 	--old_tool_pos = tool_pos
-	timeScale = dt * GetFps()
-	if GetFps() > Max_FPS then
-		Max_FPS = GetFps()
-	end
 end
 
 function v034_defaults()
@@ -3420,6 +3460,58 @@ function scroll_qz_reset()
 	scroll_quick_zoom = false
 	SetValue("scroll_qz_timer", 1)
 	--PlaySound(PlaceholderSND)
+end
+
+function IsUnbreakable(shape, pos)
+	if HasTag(shape, "unbreakable") or HasTag(GetShapeBody(shape), "unbreakable") then
+		return true
+	end
+	return GetShapeMaterialAtPosition(shape, pos) == "rock"
+end
+
+-- check from the surface to about 0.65 m (6 voxels) deep
+function HasUnbreakableAt(shape, start, dir)
+	for depth = 0.05, 0.65, 0.1 do
+		if IsUnbreakable(shape, VecAdd(start, VecScale(dir, depth))) then
+			return true
+		end
+	end
+	return false
+end
+
+function DrawBeamCone()
+	local axis = VecNormalize(beam_direction)
+	local halfAngle = math.rad(spread) * firebeam * 0.75
+	-- two directions at right angles to the beam
+	local up = Vec(0, 1, 0)
+	if math.abs(axis[2]) > 0.99 then up = Vec(1, 0, 0) end
+	local side = VecNormalize(VecCross(axis, up))
+	local top = VecCross(axis, side)
+	-- {share of cone width, number of lines, alpha}
+	local layers = {
+		{1.00, 64, 0.15},
+		{0.85, 52, 0.25},
+		{0.70, 40, 0.35},
+		{0.55, 32, 0.5},
+		{0.40, 24, 0.65},
+		{0.25, 16, 0.8},
+		{0.12, 8,  0.9},
+		{0,    1,  1.0},
+	}
+	local density = 2*(spread/5)  -- raise for a more solid beam
+	for _, layer in ipairs(layers) do
+		local angle = halfAngle * layer[1]
+		local count = math.ceil(layer[2] * density)
+		for i = 1, count do
+			local turn = (i / count) * 2 * math.pi + GetTime() * 17
+			local around = VecAdd(VecScale(side, math.cos(turn)), VecScale(top, math.sin(turn)))
+			local dir = VecAdd(VecScale(axis, math.cos(angle)), VecScale(around, math.sin(angle)))
+			local hit, dist = QueryRaycast(beam_startpos, dir, 500)
+			if not hit then dist = 500 end
+				local lineEnd = VecAdd(beam_startpos, VecScale(dir, dist))
+				DrawLine(beam_startpos, lineEnd, red_beam, green_beam, blue_beam, layer[3] * firebeam)
+		end
+	end
 end
 
 function Debug_Scope_Zoom()
