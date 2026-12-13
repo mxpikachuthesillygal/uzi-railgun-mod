@@ -54,11 +54,11 @@ function init()
 	if ((GetString("savegame.mod.keybind_ammoselect")) == nil or (GetString("savegame.mod.keybind_ammoselect")) == '') then
 		v041_defaults()
 	end
-	
+
 	UiMoveSND = "MOD/Assets/SFX/ui-click-menu-modern-interface-select-small-01.ogg"
 	dot = "MOD/Assets/VFX/dot.png"
 	grid = "MOD/Assets/VFX/GridOverlay.png"
-	
+
 	debug = false
 	gridtoggle = false
 	speedup = false
@@ -472,9 +472,9 @@ function update(dt)
 	for i = 1, 14 do
 		kdone_check(i)
 	end
-	
-	-- Colors Outlines	
-	
+
+	-- Colors Outlines
+
 	if cselecta == 1 then
 		rselect = 0.65
 	else
@@ -505,7 +505,7 @@ function update(dt)
 	else
 		bselectb = 0.25
 	end
-	
+
 	-- Toggles Outlines
 	if dselect == 3 then
 		toutbase = 0.25
@@ -957,7 +957,7 @@ function draw(dt)
 			-- Ammo Type
 			UiTextOutline(0, 0, 0, 1, toutbase + togoutline[1])
 			UiTextShadow(.1,.1,.1, togoutline[1])
-			UiText("Ammo Type :")
+			UiText("Fire Mode :")
 			UiTranslate(144, 0)
 			if ammo_type == 1 then
 				UiColor(.25, 0.75, 1)
@@ -1014,7 +1014,7 @@ function draw(dt)
 			if hideui then
 				t1text = "Hidden"
 				UiColor(0.65,0.65,0.65)
-			else 
+			else
 				t1text = "Visible"
 				UiColor(1,1,1)
 			end
@@ -1036,7 +1036,7 @@ function draw(dt)
 			if hiderechargeindicator then
 				t3text = "Hidden"
 				UiColor(0.65,0.65,0.65)
-			else 
+			else
 				t3text = "Visible"
 				UiColor(1,1,1)
 			end
@@ -1058,7 +1058,7 @@ function draw(dt)
 			if fpsmode then
 				t2text = "Enabled"
 				UiColor(1,0.25,0.25)
-			else 
+			else
 				t2text = "Disabled"
 				UiColor(0.65,0.65,0.65)
 			end
@@ -1080,7 +1080,7 @@ function draw(dt)
 			if quickfire then
 				t4text = "Enabled"
 				UiColor(1,1,0)
-			else 
+			else
 				t4text = "Disabled"
 				UiColor(0.65,0.65,0.65)
 			end
@@ -1102,7 +1102,7 @@ function draw(dt)
 			if kb_unlimit then
 				t5text = "Enabled"
 				UiColor(0,1,0)
-			else 
+			else
 				t5text = "Disabled"
 				UiColor(0.65,0.65,0.65)
 			end
@@ -1124,7 +1124,7 @@ function draw(dt)
 			if long_lightbeam then
 				t6text = "Enabled"
 				UiColor(1,1,1)
-			else 
+			else
 				t6text = "Disabled"
 				UiColor(0.65,0.65,0.65)
 			end
@@ -1146,7 +1146,7 @@ function draw(dt)
 			if debug_default then
 				t7text = "Enabled"
 				UiColor(0.65,0.5,1)
-			else 
+			else
 				t7text = "Disabled"
 				UiColor(0.65,0.65,0.65)
 			end
@@ -1168,7 +1168,7 @@ function draw(dt)
 			if doommode then
 				t8text = "Enabled"
 				UiColor(0.5,0.75,1)
-			else 
+			else
 				t8text = "Disabled"
 				UiColor(0.65,0.65,0.65)
 			end
@@ -1190,7 +1190,7 @@ function draw(dt)
 			if falloff then
 				t9text = "Enabled"
 				UiColor(0.34,0.34,1)
-			else 
+			else
 				t9text = "Disabled"
 				UiColor(0.65,0.65,0.65)
 			end
@@ -1673,14 +1673,26 @@ end
 
 function LoadColorValues()
 	true_multiplayer_test = GetBool("savegame.mod.multi_test")
-	hcolor = GetColor("savegame.mod.highlight_color")
-	red = hcolor[1]
-	green = hcolor[2]
-	blue = hcolor[3]
-	hcolor = GetColor("savegame.mod.beam_color")
-	redb = bcolor[1]
-	greenb = bcolor[2]
-	blueb = bcolor[3]
+	red, green, blue = ReadColor("savegame.mod.highlight_color")
+	redb, greenb, blueb = ReadColor("savegame.mod.beam_color")
+end
+
+-- Returns r, g, b on the 0-255 scale
+function ReadColor(key)
+	local r, g, b = GetColor(key)
+	-- Older API versions return a table, newer ones return separate values
+	if type(r) == "table" then
+		r, g, b = r[1], r[2], r[3]
+	end
+	return FixChannel(r), FixChannel(g), FixChannel(b)
+end
+
+-- Repairs values that were saved after being multiplied by 255
+function FixChannel(v)
+	while v > 255 do
+		v = v / 255
+	end
+	return v
 end
 
 function LoadToggles()
@@ -1719,7 +1731,7 @@ end
 
 function Save_Settings()
 	SetBool("savegame.mod.multi_test", true_multiplayer_test)
-	SetColor("savegame.mod.highlight_color", red, green, blue*255)
+	SetColor("savegame.mod.highlight_color", red, green, blue)
 	SetColor("savegame.mod.beam_color", redb, greenb, blueb)
 	--Persitent Toggles/settings (introduced in v0.3.8)
 	SetInt("savegame.mod.ammo_type", ammo_type)
@@ -1832,7 +1844,7 @@ end
 function DebugKeybinds()
 	local name = InputLastPressedKey()
 	if string.len(name) > 0 then
-		DebugPrint(name) 
+		DebugPrint(name)
 	end
 	DebugWatch("keybind_ammoselect", keybind_ammoselect)
 	DebugWatch("keybind_powerlvl_plus", keybind_powerlvl_plus)

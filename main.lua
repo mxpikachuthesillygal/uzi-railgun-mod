@@ -2393,7 +2393,7 @@ if GetString("game.player.tool") == "ORIS_Railgun_MD_Reskin" and GetPlayerVehicl
 			if gamepad == false then
 				local string = string.upper(tostring(keybind_ammoselect))
 				local str_lng = string.len(string)
-				UiText(string.insert(string.insert("Ammo Type: (Press ", string, 19), " to switch)", 19+str_lng))
+				UiText(string.insert(string.insert("Firing Mode: (Press ", string, 20), " to switch)", 20+str_lng))
 			else
 				UiText("Ammo Type (Up > D-Pad)")
 			end
