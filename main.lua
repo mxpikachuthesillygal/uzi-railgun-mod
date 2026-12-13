@@ -19,7 +19,7 @@
 
 -- Reskin and Overhaul by Mx. Pikachu The Silly Gal
 -- https://steamcommunity.com/sharedfiles/filedetails/?id=3485586841
--- Patch version v0.5.0.4
+-- Patch v0.5.0.4
 
 -- Development Hardware/Software Context
 -- Edited edited using Kate on Bazzite
@@ -84,7 +84,18 @@ function init()
 	if not (GetString("savegame.mod.version") == "v0.5.0.4") then
 		SetString("savegame.mod.version", "v0.5.0.4")
 	end
-	-- v0.3.4 Settings
+	-- v0.3.4X Carry Over
+	if not ((GetString("savegame.mod.red")) == nil or (GetString("savegame.mod.red")) == '') then
+		SetColor("savegame.mod.highlight_color", GetString("savegame.mod.red"), GetString("savegame.mod.green"), GetString("savegame.mod.blue"))
+		SetColor("savegame.mod.beam_color", GetString("savegame.mod.red_beam"), GetString("savegame.mod.green_beam"), GetString("savegame.mod.blue_beam"))
+		ClearKey("savegame.mod.red")
+		ClearKey("savegame.mod.green")
+		ClearKey("savegame.mod.blue")
+		ClearKey("savegame.mod.red_beam")
+		ClearKey("savegame.mod.green_beam")
+		ClearKey("savegame.mod.blue_beam")
+	end
+	-- New Color Strings
 	if ((GetString("savegame.mod.highlight_color")) == nil or (GetString("savegame.mod.highlight_color")) == '') then
 		v034_defaults()
 	end
@@ -323,7 +334,6 @@ function tick(dt)
 		--DebugWatch("kinetic_photons", kinetic_photons)
 		--DebugWatch("random_photon_type", random_photon_type)
 		DebugWatch("timeScale", timeScale)
-		DebugWatch("Max_FPS", Max_FPS)
 		--DebugWatch("rays per shot", rayCount)
 		local hit, dist, _, shape = QueryRaycast(GetCameraTransform().pos, TransformToParentVec(GetCameraTransform(), Vec(0, 0, -1)), 500)
 		if hit then
@@ -3388,7 +3398,6 @@ function Variable_Intialization()
 	cancel_fail_smoke_time = 1
 	smoke_fail = false
 	photon_ratio = 0.99
-	Max_FPS = 0
 	colors_saved = false
 	color_notice_time = 999999999
 	clear_registry_counter = 1

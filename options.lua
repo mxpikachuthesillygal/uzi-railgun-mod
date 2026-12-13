@@ -4,7 +4,7 @@
 
 -- ORIS Railgun Overhaul by Mx. Pikachu The Silly Gal
 -- https://steamcommunity.com/sharedfiles/filedetails/?id=3485586841
--- Patch v0.5.0
+-- Patch v0.5.0.4
 
 function init()
 	-- DO UPDATE CHANGES HERE FROM NOW ON
@@ -23,8 +23,19 @@ function init()
 	if not (GetString("savegame.mod.version") == "v0.5.0.4") then
 		SetString("savegame.mod.version", "v0.5.0.4")
 	end
-	-- v0.3.4 Settings
-	if ((GetString("savegame.mod.red")) == nil or (GetString("savegame.mod.red")) == '') then
+	-- v0.3.4X Carry Over
+	if not ((GetString("savegame.mod.red")) == nil or (GetString("savegame.mod.red")) == '') then
+		SetColor("savegame.mod.highlight_color", GetString("savegame.mod.red"), GetString("savegame.mod.green"), GetString("savegame.mod.blue"))
+		SetColor("savegame.mod.beam_color", GetString("savegame.mod.red_beam"), GetString("savegame.mod.green_beam"), GetString("savegame.mod.blue_beam"))
+		ClearKey("savegame.mod.red")
+		ClearKey("savegame.mod.green")
+		ClearKey("savegame.mod.blue")
+		ClearKey("savegame.mod.red_beam")
+		ClearKey("savegame.mod.green_beam")
+		ClearKey("savegame.mod.blue_beam")
+	end
+	-- New Color Strings
+	if ((GetString("savegame.mod.highlight_color")) == nil or (GetString("savegame.mod.highlight_color")) == '') then
 		v034_defaults()
 	end
 	-- v0.3.8.X Toggles
@@ -1616,12 +1627,8 @@ end
 
 function v034_defaults()
 	SetBool("savegame.mod.multi_test", false)
-   	SetInt("savegame.mod.red", 0)
-	SetInt("savegame.mod.green", 255)
-	SetInt("savegame.mod.blue", 0)
-	SetInt("savegame.mod.red_beam", 255)
-	SetInt("savegame.mod.green_beam", 255)
-	SetInt("savegame.mod.blue_beam", 255)
+	SetColor("savegame.mod.highlight_color", 0, 255, 0)
+	SetColor("savegame.mod.beam_color", 255, 255, 255)
 end
 
 function v038X_defaults()
@@ -1666,12 +1673,14 @@ end
 
 function LoadColorValues()
 	true_multiplayer_test = GetBool("savegame.mod.multi_test")
-	red = GetInt("savegame.mod.red")
-	green = GetInt("savegame.mod.green")
-	blue = GetInt("savegame.mod.blue")
-	redb = GetInt("savegame.mod.red_beam")
-	greenb = GetInt("savegame.mod.green_beam")
-	blueb = GetInt("savegame.mod.blue_beam")
+	hcolor = GetColor("savegame.mod.highlight_color")
+	red = hcolor[1]
+	green = hcolor[2]
+	blue = hcolor[3]
+	hcolor = GetColor("savegame.mod.beam_color")
+	redb = bcolor[1]
+	greenb = bcolor[2]
+	blueb = bcolor[3]
 end
 
 function LoadToggles()
@@ -1710,12 +1719,8 @@ end
 
 function Save_Settings()
 	SetBool("savegame.mod.multi_test", true_multiplayer_test)
-	SetInt("savegame.mod.red", red)
-	SetInt("savegame.mod.green", green)
-	SetInt("savegame.mod.blue", blue)
-	SetInt("savegame.mod.red_beam", redb)
-	SetInt("savegame.mod.green_beam", greenb)
-	SetInt("savegame.mod.blue_beam", blueb)
+	SetColor("savegame.mod.highlight_color", red, green, blue*255)
+	SetColor("savegame.mod.beam_color", redb, greenb, blueb)
 	--Persitent Toggles/settings (introduced in v0.3.8)
 	SetInt("savegame.mod.ammo_type", ammo_type)
 	SetString("savegame.mod.fire_power", fire_power_int/10)
@@ -1753,12 +1758,8 @@ end
 function ClearKey1()
 	ClearKey("savegame.mod.version")
 	ClearKey("savegame.mod.multi_test")
-	ClearKey("savegame.mod.red")
-	ClearKey("savegame.mod.green")
-	ClearKey("savegame.mod.blue")
-	ClearKey("savegame.mod.red_beam")
-	ClearKey("savegame.mod.green_beam")
-	ClearKey("savegame.mod.blue_beam")
+	ClearKey("savegame.mod.highlight_color")
+	ClearKey("savegame.mod.beam_color")
 	ClearKey("savegame.mod.ammo_type")
 	ClearKey("savegame.mod.fire_power")
 	ClearKey("savegame.mod.kb_pwr")
@@ -1788,6 +1789,7 @@ function ClearKey1()
 	ClearKey("savegame.mod.keybind_multiplayertest_1")
 	ClearKey("savegame.mod.keybind_multiplayertest_2")
 	ClearKey("savegame.mod.haptictoggle")
+	ClearKey("savegame.mod.ui_font")
 	Menu()
 end
 
